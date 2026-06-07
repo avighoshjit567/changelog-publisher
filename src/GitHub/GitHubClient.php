@@ -6,7 +6,7 @@ namespace XCloud\ChangelogPublisher\GitHub;
 
 use XCloud\ChangelogPublisher\Http\HttpClient;
 
-final class GitHubClient
+final class GitHubClient implements GitHubClientInterface
 {
     public function __construct(
         private readonly HttpClient $http,

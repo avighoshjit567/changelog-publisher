@@ -6,7 +6,7 @@ namespace XCloud\ChangelogPublisher\Posts;
 
 use XCloud\ChangelogPublisher\Generator\ChangelogData;
 
-final class PostCreator
+final class PostCreator implements PostCreatorInterface
 {
     private const TAG_META_KEY = '_xccp_source_tag';
 

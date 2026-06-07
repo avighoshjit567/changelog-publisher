@@ -9,7 +9,7 @@ use XCloud\ChangelogPublisher\LLM\GenerationRequest;
 use XCloud\ChangelogPublisher\LLM\LLMProvider;
 use XCloud\ChangelogPublisher\Notes\NotesFilter;
 
-final class ChangelogGenerator
+final class ChangelogGenerator implements ChangelogGeneratorInterface
 {
     public function __construct(
         private readonly NotesFilter $filter,
