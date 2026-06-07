@@ -19,8 +19,8 @@ $autoload = __DIR__ . '/vendor/autoload.php';
 
 if (file_exists($autoload)) {
     require_once $autoload;
-}
 
-add_action('plugins_loaded', static function (): void {
-    (new XCloud\ChangelogPublisher\Plugin())->boot();
-});
+    add_action('plugins_loaded', static function (): void {
+        (new XCloud\ChangelogPublisher\Plugin())->boot();
+    });
+}
