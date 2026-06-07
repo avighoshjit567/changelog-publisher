@@ -21,6 +21,10 @@ final class ChangelogGenerator implements ChangelogGeneratorInterface
     {
         $changes = $this->filter->filter($release->body);
 
+        if ($changes === []) {
+            throw new \RuntimeException('No user-facing changes found in this release.');
+        }
+
         $request = new GenerationRequest(
             $release->tag,
             substr($release->publishedAt, 0, 10),

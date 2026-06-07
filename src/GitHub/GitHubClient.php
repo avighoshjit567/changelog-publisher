@@ -22,7 +22,7 @@ final class GitHubClient implements GitHubClientInterface
 
     public function releaseByTag(string $tag): GitHubRelease
     {
-        return $this->fetch("https://api.github.com/repos/{$this->repo}/releases/tags/{$tag}");
+        return $this->fetch("https://api.github.com/repos/{$this->repo}/releases/tags/" . rawurlencode($tag));
     }
 
     private function fetch(string $url): GitHubRelease

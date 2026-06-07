@@ -90,8 +90,7 @@ final class AdminPage
 
         $repo = esc_attr($this->settings->githubRepo());
         $tokenMask = esc_attr($this->settings->maskedGithubToken());
-        $apiKey = $this->settings->llmApiKey();
-        $apiKeyMask = $apiKey !== '' ? '••••' . esc_attr(substr($apiKey, -4)) : '';
+        $apiKeyMask = esc_attr($this->settings->maskedLlmApiKey());
         $model = esc_attr($this->settings->llmModel());
         $prompt = esc_textarea($this->settings->promptTemplate());
 

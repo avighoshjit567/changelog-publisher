@@ -76,6 +76,13 @@ final class Settings
         return $token === '' ? '' : '••••' . substr($token, -4);
     }
 
+    public function maskedLlmApiKey(): string
+    {
+        $key = $this->llmApiKey();
+
+        return $key === '' ? '' : '••••' . substr($key, -4);
+    }
+
     /**
      * @return array<string, string>
      */

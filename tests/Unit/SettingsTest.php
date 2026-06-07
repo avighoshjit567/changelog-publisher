@@ -121,4 +121,11 @@ final class SettingsTest extends TestCase
 
         $this->assertSame('new-token', $clean['github_token']);
     }
+
+    public function test_it_masks_the_llm_api_key(): void
+    {
+        Functions\when('get_option')->justReturn(['llm_api_key' => 'sk-secret9876']);
+
+        $this->assertSame('••••9876', (new Settings())->maskedLlmApiKey());
+    }
 }

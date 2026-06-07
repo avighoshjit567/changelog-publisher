@@ -21,11 +21,17 @@ final class PostCreator implements PostCreatorInterface
         $existingId = $this->findByTag($tag);
 
         if ($existingId !== null) {
-            return (int) wp_update_post([
+            $updatedId = (int) wp_update_post([
                 'ID' => $existingId,
                 'post_title' => $data->version,
                 'post_content' => $content,
             ]);
+
+            if ($updatedId === 0) {
+                throw new \RuntimeException("Failed to update changelog post for tag '{$tag}'.");
+            }
+
+            return $updatedId;
         }
 
         $id = (int) wp_insert_post([
@@ -36,9 +42,11 @@ final class PostCreator implements PostCreatorInterface
             'post_date' => $data->date . ' 00:00:00',
         ]);
 
-        if ($id > 0) {
-            update_post_meta($id, self::TAG_META_KEY, sanitize_text_field($tag));
+        if ($id === 0) {
+            throw new \RuntimeException("Failed to create changelog post for tag '{$tag}'.");
         }
+
+        update_post_meta($id, self::TAG_META_KEY, sanitize_text_field($tag));
 
         return $id;
     }

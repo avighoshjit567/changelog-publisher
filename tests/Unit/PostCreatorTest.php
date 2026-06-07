@@ -74,4 +74,16 @@ final class PostCreatorTest extends TestCase
         $this->assertSame(777, $captured['ID']);
         $this->assertStringContainsString('new', $captured['post_content']);
     }
+
+    public function test_it_throws_when_insert_fails(): void
+    {
+        Functions\when('get_posts')->justReturn([]);
+        Functions\when('sanitize_text_field')->returnArg();
+        Functions\when('wp_insert_post')->justReturn(0);
+
+        $this->expectException(\RuntimeException::class);
+
+        (new PostCreator('changelog', 'draft'))
+            ->createOrUpdate($this->data(), 'v2.6.3', '<p>x</p>');
+    }
 }
