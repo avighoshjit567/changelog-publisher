@@ -1,0 +1,14 @@
+## What's Changed
+* REFACTOR: Use direct column access in UsermavenService by @MishukAdhikari in https://github.com/xCloudDev/xCloud/pull/4206
+* FEAT: refine Total Cost layout + transparent-input consistency on server creation by @sazzadurrahmaan in https://github.com/xCloudDev/xCloud/pull/5215
+* Dev by @faisal4590 in https://github.com/xCloudDev/xCloud/pull/5216
+* FIX: stop false-positive service alert for non-required Redis and active PHP by @iarif4u in https://github.com/xCloudDev/xCloud/pull/5220
+* CHORE: Add Reddit & Usermaven tracking keys to production env by @MishukAdhikari in https://github.com/xCloudDev/xCloud/pull/5227
+* FIX: nginx version sync and module self-heal for old servers by @pro-engineer-xcloud[bot] in https://github.com/xCloudDev/xCloud/pull/5243
+* FEAT: Global command palette (⌘K) search by @sazzadurrahmaan in https://github.com/xCloudDev/xCloud/pull/5183
+* v2.6.3 by @mosabbirrakib in https://github.com/xCloudDev/xCloud/pull/5264
+
+## New Contributors
+* @hotfix-bro-xcloud[bot] made their first contribution in https://github.com/xCloudDev/xCloud/pull/5247
+
+**Full Changelog**: https://github.com/xCloudDev/xCloud/compare/v2.6.2...v2.6.3
