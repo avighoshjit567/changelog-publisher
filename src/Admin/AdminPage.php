@@ -80,7 +80,7 @@ final class AdminPage
         $url = add_query_arg([
             'page' => self::MENU_SLUG,
             'xccp_status' => $status,
-            'xccp_detail' => rawurlencode($detail),
+            'xccp_detail' => mb_substr($detail, 0, 200),
         ], admin_url('admin.php'));
 
         wp_safe_redirect($url);
@@ -90,7 +90,7 @@ final class AdminPage
     private function renderNotice(): string
     {
         $status = isset($_GET['xccp_status']) ? sanitize_text_field(wp_unslash((string) $_GET['xccp_status'])) : '';
-        $detail = isset($_GET['xccp_detail']) ? esc_html(rawurldecode(wp_unslash((string) $_GET['xccp_detail']))) : '';
+        $detail = isset($_GET['xccp_detail']) ? esc_html(wp_unslash((string) $_GET['xccp_detail'])) : '';
 
         if ($status === 'success') {
             $link = esc_url(get_edit_post_link((int) $detail) ?: '#');
