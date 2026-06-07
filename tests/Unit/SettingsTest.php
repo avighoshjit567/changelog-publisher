@@ -1,0 +1,79 @@
+<?php
+
+declare(strict_types=1);
+
+namespace XCloud\ChangelogPublisher\Tests\Unit;
+
+use Brain\Monkey;
+use Brain\Monkey\Functions;
+use PHPUnit\Framework\TestCase;
+use XCloud\ChangelogPublisher\Settings;
+
+final class SettingsTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Monkey\setUp();
+    }
+
+    protected function tearDown(): void
+    {
+        Monkey\tearDown();
+        parent::tearDown();
+    }
+
+    public function test_it_reads_typed_values_from_the_option(): void
+    {
+        Functions\when('get_option')->justReturn([
+            'github_repo' => 'xCloudDev/xCloud',
+            'github_token' => 'ghp_secret1234',
+            'llm_provider' => 'claude',
+            'llm_api_key' => 'sk-key',
+            'llm_model' => 'claude-sonnet-4-6',
+            'post_type' => 'changelog',
+            'prompt_template' => 'PROMPT',
+            'post_status' => 'draft',
+        ]);
+
+        $settings = new Settings();
+
+        $this->assertSame('xCloudDev/xCloud', $settings->githubRepo());
+        $this->assertSame('ghp_secret1234', $settings->githubToken());
+        $this->assertSame('claude', $settings->llmProvider());
+        $this->assertSame('claude-sonnet-4-6', $settings->llmModel());
+        $this->assertSame('changelog', $settings->postType());
+        $this->assertSame('draft', $settings->postStatus());
+    }
+
+    public function test_it_falls_back_to_defaults_when_option_is_empty(): void
+    {
+        Functions\when('get_option')->justReturn(false);
+
+        $settings = new Settings();
+
+        $this->assertSame('', $settings->githubRepo());
+        $this->assertSame('draft', $settings->postStatus());
+        $this->assertNotSame('', $settings->promptTemplate()); // ships with a default prompt
+    }
+
+    public function test_it_masks_the_github_token(): void
+    {
+        Functions\when('get_option')->justReturn(['github_token' => 'ghp_secret1234']);
+
+        $this->assertSame('••••1234', (new Settings())->maskedGithubToken());
+    }
+
+    public function test_it_lists_public_custom_post_types_for_the_dropdown(): void
+    {
+        Functions\when('get_post_types')->justReturn([
+            'changelog' => 'changelog',
+            'product' => 'product',
+        ]);
+
+        $choices = (new Settings())->postTypeChoices();
+
+        $this->assertArrayHasKey('changelog', $choices);
+        $this->assertArrayHasKey('product', $choices);
+    }
+}
