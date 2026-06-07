@@ -44,7 +44,7 @@ final class NotesFilter
         $out = [];
 
         foreach (preg_split('/\r\n|\r|\n/', $body) ?: [] as $line) {
-            if (str_starts_with($line, '## What\'s Changed')) {
+            if ($line === "## What's Changed") {
                 $collecting = true;
                 continue;
             }
