@@ -7,6 +7,7 @@ namespace XCloud\ChangelogPublisher;
 final class Settings
 {
     public const OPTION_KEY = 'xcloud_changelog_publisher';
+    public const OPTIONS_GROUP = self::OPTION_KEY . '_group';
 
     private const DEFAULT_PROMPT = <<<'PROMPT'
         You are writing a customer-facing changelog for xCloud release {{VERSION}} ({{DATE}}).
@@ -83,6 +84,50 @@ final class Settings
         $types = get_post_types(['public' => true], 'names');
 
         return is_array($types) ? $types : [];
+    }
+
+    public function registerSettings(): void
+    {
+        register_setting(self::OPTIONS_GROUP, self::OPTION_KEY, [
+            'type' => 'array',
+            'sanitize_callback' => [$this, 'sanitize'],
+            'default' => [],
+        ]);
+    }
+
+    /**
+     * @param mixed $input
+     * @return array<string, string>
+     */
+    public function sanitize($input): array
+    {
+        $input = is_array($input) ? $input : [];
+        $clean = [];
+
+        foreach (['github_repo', 'llm_provider', 'llm_model', 'post_type', 'post_status'] as $key) {
+            $clean[$key] = isset($input[$key]) ? sanitize_text_field((string) $input[$key]) : '';
+        }
+
+        // Secrets: keep the stored value when the field is submitted blank
+        // (the form never re-displays secrets, so a blank means "unchanged").
+        $clean['github_token'] = $this->keepSecret($input, 'github_token', $this->githubToken());
+        $clean['llm_api_key'] = $this->keepSecret($input, 'llm_api_key', $this->llmApiKey());
+
+        $clean['prompt_template'] = isset($input['prompt_template'])
+            ? sanitize_textarea_field((string) $input['prompt_template'])
+            : '';
+
+        return $clean;
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     */
+    private function keepSecret(array $input, string $key, string $existing): string
+    {
+        $submitted = isset($input[$key]) ? sanitize_text_field((string) $input[$key]) : '';
+
+        return $submitted !== '' ? $submitted : $existing;
     }
 
     /**

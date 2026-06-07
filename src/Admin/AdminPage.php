@@ -40,11 +40,13 @@ final class AdminPage
         $actionUrl = esc_url(admin_url('admin-post.php'));
         $nonceField = wp_nonce_field(self::ACTION, self::NONCE, true, false);
         $notice = $this->renderNotice();
+        $settingsForm = $this->renderSettingsForm();
 
         echo <<<HTML
             <div class="wrap">
                 <h1>xCloud Changelog Publisher</h1>
                 {$notice}
+                <h2>Generate</h2>
                 <p>Repository: <strong>{$repo}</strong></p>
                 <form method="post" action="{$actionUrl}">
                     <input type="hidden" name="action" value="{$action}">
@@ -53,6 +55,9 @@ final class AdminPage
                         <input type="text" name="tag" placeholder="latest release if blank"></label></p>
                     <p><button type="submit" class="button button-primary">Fetch latest release &amp; generate draft</button></p>
                 </form>
+                <hr>
+                <h2>Settings</h2>
+                {$settingsForm}
             </div>
             HTML;
     }
@@ -73,6 +78,109 @@ final class AdminPage
         } catch (\Throwable $e) {
             $this->redirect('error', $e->getMessage());
         }
+    }
+
+    private function renderSettingsForm(): string
+    {
+        $optionKey = Settings::OPTION_KEY;
+
+        ob_start();
+        settings_fields(Settings::OPTIONS_GROUP);
+        $hidden = (string) ob_get_clean();
+
+        $repo = esc_attr($this->settings->githubRepo());
+        $tokenMask = esc_attr($this->settings->maskedGithubToken());
+        $apiKey = $this->settings->llmApiKey();
+        $apiKeyMask = $apiKey !== '' ? '••••' . esc_attr(substr($apiKey, -4)) : '';
+        $model = esc_attr($this->settings->llmModel());
+        $prompt = esc_textarea($this->settings->promptTemplate());
+
+        $providerSelect = $this->select(
+            "{$optionKey}[llm_provider]",
+            ['claude' => 'Claude (Anthropic)', 'openai' => 'OpenAI'],
+            $this->settings->llmProvider(),
+        );
+        $statusSelect = $this->select(
+            "{$optionKey}[post_status]",
+            ['draft' => 'Draft', 'pending' => 'Pending review', 'publish' => 'Publish'],
+            $this->settings->postStatus(),
+        );
+
+        $postTypeOptions = [];
+        foreach ($this->settings->postTypeChoices() as $slug) {
+            $postTypeOptions[(string) $slug] = (string) $slug;
+        }
+        $postTypeSelect = $this->select("{$optionKey}[post_type]", $postTypeOptions, $this->settings->postType());
+
+        $submit = get_submit_button('Save settings');
+
+        return <<<HTML
+            <form method="post" action="options.php">
+                {$hidden}
+                <table class="form-table" role="presentation">
+                    <tr>
+                        <th scope="row"><label>GitHub repository</label></th>
+                        <td><input type="text" class="regular-text" name="{$optionKey}[github_repo]" value="{$repo}" placeholder="owner/repo"></td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label>GitHub token (PAT)</label></th>
+                        <td>
+                            <input type="password" class="regular-text" name="{$optionKey}[github_token]" value="" placeholder="{$tokenMask}" autocomplete="new-password">
+                            <p class="description">Leave blank to keep the current token.</p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label>LLM provider</label></th>
+                        <td>{$providerSelect}</td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label>LLM API key</label></th>
+                        <td>
+                            <input type="password" class="regular-text" name="{$optionKey}[llm_api_key]" value="" placeholder="{$apiKeyMask}" autocomplete="new-password">
+                            <p class="description">Leave blank to keep the current key.</p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label>LLM model</label></th>
+                        <td><input type="text" class="regular-text" name="{$optionKey}[llm_model]" value="{$model}" placeholder="claude-sonnet-4-6 / gpt-4o"></td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label>Changelog post type</label></th>
+                        <td>{$postTypeSelect}</td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label>Default post status</label></th>
+                        <td>{$statusSelect}</td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label>Prompt template</label></th>
+                        <td>
+                            <textarea name="{$optionKey}[prompt_template]" rows="10" class="large-text code">{$prompt}</textarea>
+                            <p class="description">Tokens: {{VERSION}}, {{DATE}}, {{CHANGES}}.</p>
+                        </td>
+                    </tr>
+                </table>
+                {$submit}
+            </form>
+            HTML;
+    }
+
+    /**
+     * @param array<string, string> $options
+     */
+    private function select(string $name, array $options, string $current): string
+    {
+        $name = esc_attr($name);
+        $html = "<select name=\"{$name}\">";
+
+        foreach ($options as $value => $label) {
+            $value = esc_attr((string) $value);
+            $label = esc_html((string) $label);
+            $selected = selected($value, $current, false);
+            $html .= "<option value=\"{$value}\"{$selected}>{$label}</option>";
+        }
+
+        return $html . '</select>';
     }
 
     private function redirect(string $status, string $detail): void

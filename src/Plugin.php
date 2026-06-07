@@ -21,9 +21,11 @@ final class Plugin
 
     public function boot(): void
     {
-        $page = new AdminPage(new Settings());
+        $settings = new Settings();
+        $page = new AdminPage($settings);
 
         add_action('admin_menu', [$page, 'registerMenu']);
+        add_action('admin_init', [$settings, 'registerSettings']);
         add_action('admin_post_' . AdminPage::ACTION, [$page, 'handleRequest']);
     }
 

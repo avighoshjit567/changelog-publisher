@@ -76,4 +76,49 @@ final class SettingsTest extends TestCase
         $this->assertArrayHasKey('changelog', $choices);
         $this->assertArrayHasKey('product', $choices);
     }
+
+    public function test_it_sanitizes_submitted_settings(): void
+    {
+        Functions\when('get_option')->justReturn(false);
+        Functions\when('sanitize_text_field')->returnArg();
+        Functions\when('sanitize_textarea_field')->returnArg();
+
+        $clean = (new Settings())->sanitize([
+            'github_repo' => 'xCloudDev/xCloud',
+            'llm_provider' => 'openai',
+            'prompt_template' => 'Hello {{CHANGES}}',
+            'unexpected' => 'dropped',
+        ]);
+
+        $this->assertSame('xCloudDev/xCloud', $clean['github_repo']);
+        $this->assertSame('openai', $clean['llm_provider']);
+        $this->assertSame('Hello {{CHANGES}}', $clean['prompt_template']);
+        $this->assertArrayNotHasKey('unexpected', $clean);
+    }
+
+    public function test_sanitize_keeps_existing_secret_when_submitted_blank(): void
+    {
+        Functions\when('get_option')->justReturn([
+            'github_token' => 'ghp_keepme1234',
+            'llm_api_key' => 'sk-keepme',
+        ]);
+        Functions\when('sanitize_text_field')->returnArg();
+        Functions\when('sanitize_textarea_field')->returnArg();
+
+        $clean = (new Settings())->sanitize(['github_token' => '', 'llm_api_key' => '']);
+
+        $this->assertSame('ghp_keepme1234', $clean['github_token']);
+        $this->assertSame('sk-keepme', $clean['llm_api_key']);
+    }
+
+    public function test_sanitize_updates_secret_when_a_new_value_is_provided(): void
+    {
+        Functions\when('get_option')->justReturn(['github_token' => 'old']);
+        Functions\when('sanitize_text_field')->returnArg();
+        Functions\when('sanitize_textarea_field')->returnArg();
+
+        $clean = (new Settings())->sanitize(['github_token' => 'new-token']);
+
+        $this->assertSame('new-token', $clean['github_token']);
+    }
 }
