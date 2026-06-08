@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace XCloud\ChangelogPublisher\Admin;
 
 use XCloud\ChangelogPublisher\Plugin;
+use XCloud\ChangelogPublisher\Posts\PostLookup;
 use XCloud\ChangelogPublisher\Settings;
 
 final class AdminPage
@@ -35,30 +36,105 @@ final class AdminPage
             return;
         }
 
-        $action = self::ACTION;
-        $repo = esc_html($this->settings->githubRepo());
-        $actionUrl = esc_url(admin_url('admin-post.php'));
-        $nonceField = wp_nonce_field(self::ACTION, self::NONCE, true, false);
+        $tab = isset($_GET['tab']) ? sanitize_text_field(wp_unslash((string) $_GET['tab'])) : 'repositories';
+        if ($tab !== 'settings') {
+            $tab = 'repositories';
+        }
+
         $notice = $this->renderNotice();
-        $settingsForm = $this->renderSettingsForm();
+        $reposActive = $tab === 'repositories' ? ' nav-tab-active' : '';
+        $settingsActive = $tab === 'settings' ? ' nav-tab-active' : '';
+        $reposUrl = esc_url($this->tabUrl('repositories'));
+        $settingsUrl = esc_url($this->tabUrl('settings'));
+        $body = $tab === 'settings' ? $this->renderSettingsForm() : $this->renderRepositoriesTab();
 
         echo <<<HTML
             <div class="wrap">
                 <h1>xCloud Changelog Publisher</h1>
+                <p>Generate changelog posts from your GitHub releases.</p>
                 {$notice}
-                <h2>Generate</h2>
-                <p>Repository: <strong>{$repo}</strong></p>
-                <form method="post" action="{$actionUrl}">
-                    <input type="hidden" name="action" value="{$action}">
-                    {$nonceField}
-                    <p><label>Specific tag (optional):
-                        <input type="text" name="tag" placeholder="latest release if blank"></label></p>
-                    <p><button type="submit" class="button button-primary">Fetch latest release &amp; generate draft</button></p>
-                </form>
-                <hr>
-                <h2>Settings</h2>
-                {$settingsForm}
+                <nav class="nav-tab-wrapper">
+                    <a href="{$reposUrl}" class="nav-tab{$reposActive}">Repositories</a>
+                    <a href="{$settingsUrl}" class="nav-tab{$settingsActive}">Settings</a>
+                </nav>
+                {$body}
             </div>
+            HTML;
+    }
+
+    private function tabUrl(string $tab): string
+    {
+        return add_query_arg(['page' => self::MENU_SLUG, 'tab' => $tab], admin_url('admin.php'));
+    }
+
+    private function renderRepositoriesTab(): string
+    {
+        $repo = $this->settings->githubRepo();
+        $repoCell = $repo !== ''
+            ? '<a href="' . esc_url("https://github.com/{$repo}") . '" target="_blank" rel="noopener">'
+                . esc_html($repo) . ' &#8599;</a>'
+            : '<em>Not configured</em>';
+
+        $lastCell = '&mdash;';
+        $postType = $this->settings->postType();
+        if ($postType !== '') {
+            $last = (new PostLookup())->latest($postType);
+            if ($last !== null) {
+                $title = $last->title !== '' ? $last->title : '(untitled)';
+                $editUrl = $last->editUrl !== '' ? esc_url($last->editUrl) : '#';
+                $lastCell = '<a href="' . $editUrl . '">' . esc_html($title) . '</a> &middot; '
+                    . esc_html($last->date) . ' (' . esc_html(ucfirst($last->status)) . ')';
+            }
+        }
+
+        $ready = $this->settings->isReady();
+        $statusCell = $ready
+            ? '<span style="color:#1a7f37;font-weight:600;">&#9679; Ready</span>'
+            : '<span style="color:#bf8700;font-weight:600;">&#9679; Needs setup</span>';
+
+        $actionCell = $this->renderGenerateForm(! $ready);
+
+        return <<<HTML
+            <table class="wp-list-table widefat fixed striped" style="margin-top:1rem;">
+                <thead>
+                    <tr>
+                        <th>Repository</th>
+                        <th>Last Post</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>{$repoCell}</td>
+                        <td>{$lastCell}</td>
+                        <td>{$statusCell}</td>
+                        <td>{$actionCell}</td>
+                    </tr>
+                </tbody>
+            </table>
+            HTML;
+    }
+
+    private function renderGenerateForm(bool $disabled): string
+    {
+        $action = self::ACTION;
+        $actionUrl = esc_url(admin_url('admin-post.php'));
+        $nonceField = wp_nonce_field(self::ACTION, self::NONCE, true, false);
+        $disabledAttr = $disabled ? ' disabled' : '';
+        $hint = $disabled
+            ? '<p class="description">Complete the <a href="' . esc_url($this->tabUrl('settings'))
+                . '">Settings</a> first.</p>'
+            : '';
+
+        return <<<HTML
+            <form method="post" action="{$actionUrl}" style="margin:0;">
+                <input type="hidden" name="action" value="{$action}">
+                {$nonceField}
+                <p style="margin:.2rem 0;"><input type="text" name="tag" placeholder="tag (optional)" class="regular-text"></p>
+                <p style="margin:.2rem 0;"><button type="submit" class="button button-primary"{$disabledAttr}>Generate post</button></p>
+                {$hint}
+            </form>
             HTML;
     }
 
