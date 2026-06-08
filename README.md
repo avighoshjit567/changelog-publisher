@@ -16,7 +16,7 @@ or symlink into `wp-content/plugins/`.
 
 - **GitHub repository** — `owner/repo` (e.g. `xCloudDev/xCloud`)
 - **GitHub PAT** — fine-grained, read-only on Contents/Releases (leave blank to keep current)
-- **LLM provider** — Claude or OpenAI
+- **LLM provider** — Claude, OpenAI, or **No AI** (deterministic: groups changes by type — FEAT→New Features, FIX→Bug Fixes, rest→Other Changes). No API key needed for No AI.
 - **LLM API key** (leave blank to keep current) + **model**
 - **Changelog post type** — pick your existing type from the dropdown
 - **Prompt template** — ships with a sensible default; `{{VERSION}}`, `{{DATE}}`, `{{CHANGES}}` tokens
@@ -30,6 +30,7 @@ Open **Changelog Publisher**, optionally enter a tag (blank = latest release), a
 ## Notes
 
 - Re-generating the same release tag **updates** the existing draft (no duplicates).
+- If you pick Claude/OpenAI but leave the API key blank, the plugin automatically uses No-AI mode rather than failing.
 - To match the Essential Blocks design, replace the three template strings in
   `src/Rendering/BlockTemplate.php` (`BlockTemplate::default()`) with markup exported from a
   real changelog post.

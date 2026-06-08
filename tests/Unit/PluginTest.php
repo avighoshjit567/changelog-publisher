@@ -47,4 +47,25 @@ final class PluginTest extends TestCase
 
         $this->assertInstanceOf(GenerateChangelogAction::class, $action);
     }
+
+    public function test_resolve_provider_uses_configured_provider_when_key_present(): void
+    {
+        Functions\when('get_option')->justReturn(['llm_provider' => 'claude', 'llm_api_key' => 'key']);
+
+        $this->assertSame('claude', Plugin::resolveProviderName(new Settings()));
+    }
+
+    public function test_resolve_provider_falls_back_to_none_when_api_key_blank(): void
+    {
+        Functions\when('get_option')->justReturn(['llm_provider' => 'openai', 'llm_api_key' => '']);
+
+        $this->assertSame('none', Plugin::resolveProviderName(new Settings()));
+    }
+
+    public function test_resolve_provider_keeps_none_when_explicitly_selected(): void
+    {
+        Functions\when('get_option')->justReturn(['llm_provider' => 'none', 'llm_api_key' => '']);
+
+        $this->assertSame('none', Plugin::resolveProviderName(new Settings()));
+    }
 }

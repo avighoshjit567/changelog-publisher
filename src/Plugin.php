@@ -29,12 +29,25 @@ final class Plugin
         add_action('admin_post_' . AdminPage::ACTION, [$page, 'handleRequest']);
     }
 
+    public static function resolveProviderName(Settings $settings): string
+    {
+        $name = $settings->llmProvider();
+
+        // Auto-fallback: an API provider selected without a key uses No-AI mode
+        // instead of failing at generation time.
+        if ($name !== 'none' && $settings->llmApiKey() === '') {
+            return 'none';
+        }
+
+        return $name;
+    }
+
     public static function buildAction(Settings $settings): GenerateChangelogAction
     {
         $http = new WpHttpClient();
 
         $provider = (new ProviderFactory($http))->make(
-            $settings->llmProvider(),
+            self::resolveProviderName($settings),
             $settings->llmApiKey(),
             $settings->llmModel(),
         );

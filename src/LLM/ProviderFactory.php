@@ -17,6 +17,7 @@ final class ProviderFactory
         return match ($provider) {
             'claude' => new ClaudeProvider($this->http, $apiKey, $model),
             'openai' => new OpenAIProvider($this->http, $apiKey, $model),
+            'none' => new RuleBasedProvider(),
             default => throw new LLMException("Unknown LLM provider: {$provider}"),
         };
     }

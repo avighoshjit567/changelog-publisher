@@ -40,4 +40,12 @@ final class ProviderFactoryTest extends TestCase
         $this->expectException(LLMException::class);
         $this->factory()->make('gemini', 'key', 'model');
     }
+
+    public function test_it_makes_a_rule_based_provider_for_none(): void
+    {
+        $this->assertInstanceOf(
+            \XCloud\ChangelogPublisher\LLM\RuleBasedProvider::class,
+            $this->factory()->make('none', '', '')
+        );
+    }
 }

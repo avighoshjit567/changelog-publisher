@@ -96,7 +96,7 @@ final class AdminPage
 
         $providerSelect = $this->select(
             "{$optionKey}[llm_provider]",
-            ['claude' => 'Claude (Anthropic)', 'openai' => 'OpenAI'],
+            ['claude' => 'Claude (Anthropic)', 'openai' => 'OpenAI', 'none' => 'No AI (group by type)'],
             $this->settings->llmProvider(),
         );
         $statusSelect = $this->select(
