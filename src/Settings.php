@@ -62,6 +62,13 @@ final class Settings
         return $this->string('post_status', 'draft');
     }
 
+    public function isReady(): bool
+    {
+        return $this->githubRepo() !== ''
+            && $this->githubToken() !== ''
+            && $this->postType() !== '';
+    }
+
     public function promptTemplate(): string
     {
         $value = $this->string('prompt_template');

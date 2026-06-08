@@ -128,4 +128,45 @@ final class SettingsTest extends TestCase
 
         $this->assertSame('••••9876', (new Settings())->maskedLlmApiKey());
     }
+
+    public function test_is_ready_true_when_repo_token_and_post_type_set(): void
+    {
+        Functions\when('get_option')->justReturn([
+            'github_repo' => 'xCloudDev/xCloud',
+            'github_token' => 'ghp_x',
+            'post_type' => 'xcloud-changelog',
+        ]);
+
+        $this->assertTrue((new Settings())->isReady());
+    }
+
+    public function test_is_ready_false_when_repo_missing(): void
+    {
+        Functions\when('get_option')->justReturn([
+            'github_token' => 'ghp_x',
+            'post_type' => 'xcloud-changelog',
+        ]);
+
+        $this->assertFalse((new Settings())->isReady());
+    }
+
+    public function test_is_ready_false_when_token_missing(): void
+    {
+        Functions\when('get_option')->justReturn([
+            'github_repo' => 'xCloudDev/xCloud',
+            'post_type' => 'xcloud-changelog',
+        ]);
+
+        $this->assertFalse((new Settings())->isReady());
+    }
+
+    public function test_is_ready_false_when_post_type_missing(): void
+    {
+        Functions\when('get_option')->justReturn([
+            'github_repo' => 'xCloudDev/xCloud',
+            'github_token' => 'ghp_x',
+        ]);
+
+        $this->assertFalse((new Settings())->isReady());
+    }
 }
